@@ -8,14 +8,13 @@ Suppose we want to implement a simple URL shortener like Bitly. Users can regist
 
 - User can register, log in and log out.
 - User can create URLs under their account.
-- Unauthenticated users cannot access protected endpoints.
 - The system uses session-based authentication.
 - After login, the authenticated session is stored in Redis and sent to the client as a secure `HttpOnly` cookie.
 - Logout deletes the session from Redis and clears the session cookie.
 - Users can access short URLs and be redirected to the original URLs.
 - The system returns an appropriate error when a short URL does not exist.
-- User can retrieve only their own URLs.
-- User can delete only their own URLs.
+- User can retrieve their own URLs.
+- User can delete= their own URLs.
 - The system generates a short URL.
 - A short URL maps to its original URL.
 - The same original URL should always map to the same short URL across the system.
