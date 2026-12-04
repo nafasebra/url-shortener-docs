@@ -23,15 +23,41 @@ src/
 │       └── wiki.go
 ├── internal/
 │   ├── auth/
+│   │   ├── db.go
+│   │   ├── dto.go
+│   │   ├── errors.go
+│   │   ├── handler.go
+│   │   ├── model.go
+│   │   ├── password.go
+│   │   └── service.go
 │   ├── config/
+│   │   ├── config.go
+│   │   ├── postgres.go
+│   │   └── redis.go
 │   ├── httpapi/
+│   │   ├── httpapi.go
+│   │   └── middleware.go
 │   ├── observability/
-│   ├── postgres/
 │   ├── ratelimit/
-│   ├── redis/
+│   │   ├── errors.go
+│   │   └── ratelimit.go
 │   ├── session/
+│   │   ├── cookie.go
+│   │   ├── errors.go
+│   │   ├── id.go
+│   │   ├── redis.go
+│   │   ├── redis_test.go
+│   │   └── session.go
 │   ├── shortcode/
+│   │   ├── base62.go
+│   │   └── base62_test.go
 │   └── urls/
+│       ├── db.go
+│       ├── dto.go
+│       ├── errors.go
+│       ├── handler.go
+│       ├── model.go
+│       └── service.go
 ├── migrations/
 ├── deploy/
 ├── tests/
@@ -65,15 +91,13 @@ Templates and static assets are resolved relative to the current working directo
 
 | Package | Responsibility |
 |---|---|
-| `internal/auth` | Registration, login, logout, password hashing, credential validation, and user account rules. |
+| `internal/auth` | Registration, login, logout, password hashing, credential validation, user account rules, and auth HTTP handlers. |
 | `internal/session` | Session creation and validation, session IDs, Redis session storage, cookie attributes, and TTL handling. |
-| `internal/urls` | URL validation and normalization, short URL creation, list, soft delete, redirect lookup, and global deduplication rules. |
+| `internal/urls` | URL validation and normalization, short URL creation, list, soft delete, redirect lookup, global deduplication rules, and URL HTTP handlers. |
 | `internal/ratelimit` | Per-user URL creation limits and authentication endpoint limits backed by Redis. |
 | `internal/shortcode` | Base62 encoding and decoding plus cryptographically secure short code generation. |
-| `internal/config` | Environment and runtime configuration such as ports, connection strings, TTLs, cookie settings, and URL length limits. |
-| `internal/httpapi` | HTTP router, handlers, middleware, request parsing, response encoding, and HTTP error mapping. |
-| `internal/postgres` | PostgreSQL connection pool, transactions, and repository implementations for users, URLs, and user URL associations. |
-| `internal/redis` | Redis client and Redis-backed implementations for sessions and rate-limit state. |
+| `internal/config` | Environment and runtime configuration such as ports, connection strings, TTLs, cookie settings, and URL length limits, plus PostgreSQL pool and Redis client constructors. |
+| `internal/httpapi` | Shared HTTP response helpers, authentication middleware, request context helpers, and HTTP error mapping. |
 | `internal/observability` | Structured logging, request IDs, metrics, tracing, health checks, and dependency probes. |
 
 ## Dependency Direction
@@ -81,57 +105,54 @@ Templates and static assets are resolved relative to the current working directo
 ```text
 cmd/api
    |
-   v
-internal/httpapi
+   +--> internal/config (env, PostgreSQL pool, Redis client)
    |
-   +--> internal/auth ---------+
-   |                           |
-   +--> internal/session ------+--> internal/postgres
-   |                           |
-   +--> internal/urls ---------+--> internal/redis
-   |                           |
-   +--> internal/ratelimit ----+
+   +--> internal/auth ------> internal/session
    |
-   +--> internal/config
+   +--> internal/urls ------> internal/ratelimit
+   |         +--> internal/shortcode
+   |
+   +--> internal/httpapi --> internal/session
+   |
    +--> internal/observability
 ```
 
 Rules:
 
 - `cmd/` may import `internal/` packages. `internal/` packages must not import `cmd/`.
-- `internal/httpapi` translates HTTP to domain calls. Domain packages must not import `internal/httpapi`.
-- `internal/auth`, `internal/session`, `internal/urls`, and `internal/ratelimit` contain business rules and should not depend on HTTP details.
-- `internal/postgres` and `internal/redis` implement persistence and cache concerns. Keep SQL and Redis command details inside these packages.
+- Feature modules own their layers: `handler.go` is the HTTP edge, `service.go` holds business rules, `db.go` defines persistence interfaces and implementations, `errors.go` defines sentinel errors, and `model.go`/`dto.go` hold domain and transport types.
+- `internal/httpapi` provides shared HTTP helpers and middleware. Feature handlers may import it, but `internal/httpapi` must not import feature modules.
+- Service and repository code must stay independent of HTTP details; only `handler.go` files import `net/http`.
+- `internal/config` loads environment configuration and constructs the shared PostgreSQL pool and Redis client. Pass those clients into the feature modules; do not create package-level clients.
 - `internal/shortcode` is used by `internal/urls` for new short codes. It must stay independent of storage and HTTP.
-- `internal/config` is read at startup and passed explicitly. Avoid global configuration.
 - `internal/observability` is used by transport and infrastructure code. Do not log passwords, session IDs, cookies, or secrets.
 
-Where practical, define repository and cache interfaces in the package that consumes them, then implement those interfaces in `internal/postgres` or `internal/redis`. This keeps business packages testable with fakes.
+Where practical, define repository and cache interfaces in the package that consumes them, then implement those interfaces in the feature's `db.go` or in the Redis-backed files of `internal/session` and `internal/ratelimit`. This keeps business packages testable with fakes.
 
 ## Request Flows
 
 Register and login:
 
 ```text
-cmd/api -> httpapi -> auth -> postgres
-                       |
-                       +-> session -> redis
-                       +-> observability
+cmd/api -> auth handler -> auth service -> postgres
+                              |
+                              +-> session -> redis
+                              +-> observability
 ```
 
 Create short URL:
 
 ```text
-cmd/api -> httpapi -> session -> redis
-                    -> ratelimit -> redis
-                    -> urls -> postgres
-                    -> urls -> shortcode
+cmd/api -> auth middleware -> session -> redis
+        -> urls handler -> ratelimit -> redis
+                        -> urls service -> postgres
+                        -> shortcode
 ```
 
 Redirect:
 
 ```text
-cmd/api -> httpapi -> urls -> postgres
+cmd/api -> urls handler -> urls service -> postgres
 ```
 
 Public redirects do not require authentication, sessions, or the authenticated-user creation limiter.
