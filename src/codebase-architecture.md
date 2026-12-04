@@ -48,7 +48,7 @@ src/
 │   │   ├── redis.go
 │   │   ├── redis_test.go
 │   │   └── session.go
-│   ├── shortcode/
+│   ├── libs/
 │   │   ├── base62.go
 │   │   └── base62_test.go
 │   └── urls/
@@ -95,7 +95,7 @@ Templates and static assets are resolved relative to the current working directo
 | `internal/session` | Session creation and validation, session IDs, Redis session storage, cookie attributes, and TTL handling. |
 | `internal/urls` | URL validation and normalization, short URL creation, list, soft delete, redirect lookup, global deduplication rules, and URL HTTP handlers. |
 | `internal/ratelimit` | Per-user URL creation limits and authentication endpoint limits backed by Redis. |
-| `internal/shortcode` | Base62 encoding and decoding plus cryptographically secure short code generation. |
+| `internal/libs` | Base62 encoding and decoding plus cryptographically secure short code generation. |
 | `internal/config` | Environment and runtime configuration such as ports, connection strings, TTLs, cookie settings, and URL length limits, plus PostgreSQL pool and Redis client constructors. |
 | `internal/httpapi` | Shared HTTP response helpers, authentication middleware, request context helpers, and HTTP error mapping. |
 | `internal/observability` | Structured logging, request IDs, metrics, tracing, health checks, and dependency probes. |
@@ -110,7 +110,7 @@ cmd/api
    +--> internal/auth ------> internal/session
    |
    +--> internal/urls ------> internal/ratelimit
-   |         +--> internal/shortcode
+   |         +--> internal/libs
    |
    +--> internal/httpapi --> internal/session
    |
@@ -124,7 +124,7 @@ Rules:
 - `internal/httpapi` provides shared HTTP helpers and middleware. Feature handlers may import it, but `internal/httpapi` must not import feature modules.
 - Service and repository code must stay independent of HTTP details; only `handler.go` files import `net/http`.
 - `internal/config` loads environment configuration and constructs the shared PostgreSQL pool and Redis client. Pass those clients into the feature modules; do not create package-level clients.
-- `internal/shortcode` is used by `internal/urls` for new short codes. It must stay independent of storage and HTTP.
+- `internal/libs` is used by `internal/urls` for new short codes. It must stay independent of storage and HTTP.
 - `internal/observability` is used by transport and infrastructure code. Do not log passwords, session IDs, cookies, or secrets.
 
 Where practical, define repository and cache interfaces in the package that consumes them, then implement those interfaces in the feature's `db.go` or in the Redis-backed files of `internal/session` and `internal/ratelimit`. This keeps business packages testable with fakes.
@@ -146,7 +146,7 @@ Create short URL:
 cmd/api -> auth middleware -> session -> redis
         -> urls handler -> ratelimit -> redis
                         -> urls service -> postgres
-                        -> shortcode
+                        -> libs
 ```
 
 Redirect:

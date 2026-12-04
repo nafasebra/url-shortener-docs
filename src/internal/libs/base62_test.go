@@ -1,4 +1,4 @@
-package shortcode
+package libs
 
 import "testing"
 
