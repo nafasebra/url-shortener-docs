@@ -1,4 +1,4 @@
-package lib
+package shortcode
 
 import (
 	"crypto/rand"
@@ -37,13 +37,13 @@ func EncodeBase62(n uint64) string {
 // DecodeBase62 decodes a Base62 string back into an integer.
 func DecodeBase62(s string) (uint64, error) {
 	if s == "" {
-		return 0, errors.New("lib: empty base62 string")
+		return 0, errors.New("shortcode: empty base62 string")
 	}
 	var n uint64
 	for _, c := range s {
 		idx := indexOf(byte(c))
 		if idx < 0 {
-			return 0, errors.New("lib: invalid base62 character")
+			return 0, errors.New("shortcode: invalid base62 character")
 		}
 		n = n*uint64(alphabetLen) + uint64(idx)
 	}
@@ -54,7 +54,7 @@ func DecodeBase62(s string) (uint64, error) {
 // of the given length using the Base62 alphabet.
 func GenerateShortCodeN(length int) (string, error) {
 	if length <= 0 {
-		return "", errors.New("lib: short code length must be positive")
+		return "", errors.New("shortcode: short code length must be positive")
 	}
 	buf := make([]byte, length)
 	for i := range buf {
