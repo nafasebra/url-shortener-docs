@@ -50,12 +50,6 @@ func DecodeBase62(s string) (uint64, error) {
 	return n, nil
 }
 
-// GenerateShortCode returns a cryptographically secure random short code
-// of the default length.
-func GenerateShortCode() (string, error) {
-	return GenerateShortCodeN(ShortCodeLength)
-}
-
 // GenerateShortCodeN returns a cryptographically secure random short code
 // of the given length using the Base62 alphabet.
 func GenerateShortCodeN(length int) (string, error) {

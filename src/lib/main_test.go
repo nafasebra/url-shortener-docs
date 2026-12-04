@@ -19,9 +19,9 @@ func TestEncodeDecodeBase62(t *testing.T) {
 func TestGenerateShortCode(t *testing.T) {
 	seen := make(map[string]bool)
 	for i := 0; i < 1000; i++ {
-		code, err := GenerateShortCode()
+		code, err := GenerateShortCodeN(ShortCodeLength)
 		if err != nil {
-			t.Fatalf("GenerateShortCode error: %v", err)
+			t.Fatalf("GenerateShortCodeN error: %v", err)
 		}
 		if len(code) != ShortCodeLength {
 			t.Fatalf("got length %d want %d", len(code), ShortCodeLength)
