@@ -2,14 +2,9 @@ package main
 
 import (
     "html/template"
-    "fmt"
     "log"
     "net/http"
 )
-
-func handler(w http.ResponseWriter, r *http.Request) {
-    fmt.Fprintf(w, "Hi there, I love %s!", r.URL.Path[1:])
-}
 
 func renderTemplate(w http.ResponseWriter, tmpl string, p *Page) {
     t, err := template.ParseFiles(tmpl + ".html")
@@ -35,8 +30,10 @@ func viewHandler(w http.ResponseWriter, r *http.Request) {
 
 func editHandler(w http.ResponseWriter, r *http.Request) {
     title := r.URL.Path[len("/edit/"):]
+    log.Printf("edit: requested page %q", title)
     p, err := loadPage(title)
     if err != nil {
+        log.Printf("edit: page %q not found, starting a new page", title)
         p = &Page{Title: title}
     }
     renderTemplate(w, "edit", p)
@@ -45,21 +42,26 @@ func editHandler(w http.ResponseWriter, r *http.Request) {
 func saveHandler(w http.ResponseWriter, r *http.Request) {
     title := r.URL.Path[len("/save/"):]
     body := r.FormValue("body")
+    log.Printf("save: saving page %q (%d bytes)", title, len(body))
     p := &Page{Title: title, Body: []byte(body)}
     err := p.save()
     if err != nil {
+        log.Printf("save: failed to save page %q: %v", title, err)
         http.Error(w, err.Error(), http.StatusInternalServerError)
         return
     }
+    log.Printf("save: page %q saved", title)
     http.Redirect(w, r, "/view/"+title, http.StatusFound)
 }
 
 func main() {
-    // http.HandleFunc("/", handler)
+    log.Print("Server is started on 8080...")
+
     http.HandleFunc("/view/", viewHandler)
     http.HandleFunc("/edit/", editHandler)
     http.HandleFunc("/save/", saveHandler)
     log.Fatal(http.ListenAndServe(":8080", nil))
+
 
     // we have test.txt so see http://localhost:8080/view/test
 }
