@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{.Status}} - Shortly</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="error-page">
+    <div class="card error-card">
+      <span class="error-code">{{.Status}}</span>
+      <h1>{{.Title}}</h1>
+      <p>{{.Message}}</p>
+      <a class="btn btn-primary" href="/">Back to Shortly</a>
+    </div>
+  </main>
+</body>
+</html>

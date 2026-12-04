@@ -7,7 +7,7 @@ import (
 )
 
 func renderTemplate(w http.ResponseWriter, tmpl string, p *Page) {
-    t, err := template.ParseFiles(tmpl + ".html")
+    t, err := template.ParseFiles("templates/" + tmpl + ".html")
     if err != nil {
         http.Error(w, err.Error(), http.StatusInternalServerError)
         return
@@ -57,6 +57,7 @@ func saveHandler(w http.ResponseWriter, r *http.Request) {
 func main() {
     log.Print("Server is started on 8080...")
 
+    http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
     http.HandleFunc("/view/", viewHandler)
     http.HandleFunc("/edit/", editHandler)
     http.HandleFunc("/save/", saveHandler)

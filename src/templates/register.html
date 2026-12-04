@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create account - Shortly</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="auth-wrap">
+    <div class="card auth-card">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">S</span>
+        Shortly
+      </a>
+      <h1 class="auth-title">Create your account</h1>
+      <p class="auth-subtitle">Start shortening links in a few seconds.</p>
+
+      {{if .Error}}
+      <div class="alert alert-error" role="alert">{{.Error}}</div>
+      {{end}}
+
+      <form action="/auth/register" method="POST" novalidate>
+        <div class="field">
+          <label for="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            value="{{.Email}}"
+            placeholder="you@example.com"
+            autocomplete="email"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="At least 8 characters"
+            autocomplete="new-password"
+            minlength="8"
+            required
+          />
+          <span class="hint">Use at least 8 characters.</span>
+        </div>
+
+        <div class="field">
+          <label for="confirm_password">Confirm password</label>
+          <input
+            type="password"
+            id="confirm_password"
+            name="confirm_password"
+            placeholder="Repeat your password"
+            autocomplete="new-password"
+            minlength="8"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Create account</button>
+      </form>
+
+      <p class="form-footer">
+        Already have an account? <a href="login.html">Log in</a>
+      </p>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard - Shortly</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">S</span>
+      Shortly
+    </a>
+    <nav class="header-nav">
+      <span class="user-chip" title="{{.Email}}">{{.Email}}</span>
+      <form action="/auth/logout" method="POST">
+        <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
+      </form>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="card">
+      <div class="dash-head">
+        <div>
+          <h1>Your links</h1>
+          <p>Create, copy, and manage the short URLs under your account.</p>
+        </div>
+      </div>
+
+      {{if .Error}}
+      <div class="alert alert-error" role="alert">{{.Error}}</div>
+      {{end}}
+
+      {{if .Success}}
+      <div class="alert alert-success" role="status">{{.Success}}</div>
+      {{end}}
+
+      <form class="create-form" action="/urls" method="POST">
+        <input
+          type="url"
+          name="original_url"
+          value="{{.OriginalURL}}"
+          placeholder="https://example.com/a/very/long/link"
+          aria-label="Original URL"
+          maxlength="2048"
+          required
+        />
+        <button type="submit" class="btn btn-primary">Shorten</button>
+      </form>
+      <span class="hint">Only http and https links are accepted. You can create one link every 15 seconds.</span>
+
+      <div class="section-title">
+        <h2>Saved links</h2>
+        {{if .URLs}}<span>{{len .URLs}} shown</span>{{end}}
+      </div>
+
+      {{if .URLs}}
+      <div class="link-list">
+        {{range .URLs}}
+        <article class="link-item">
+          <div class="link-main">
+            <a class="short-link" href="{{.ShortURL}}" target="_blank" rel="noopener noreferrer">{{.ShortURL}}</a>
+            <span class="long-link" title="{{.OriginalURL}}">{{.OriginalURL}}</span>
+            <span class="link-meta">Created {{.CreatedAt}}</span>
+          </div>
+          <div class="link-actions">
+            <button type="button" class="btn btn-ghost btn-sm copy-btn" data-url="{{.ShortURL}}">Copy</button>
+            <button type="button" class="btn btn-danger btn-sm delete-btn" data-id="{{.ID}}">Delete</button>
+          </div>
+        </article>
+        {{end}}
+      </div>
+      {{else}}
+      <div class="empty">
+        <strong>No links yet</strong>
+        Paste a URL above to create your first short link.
+      </div>
+      {{end}}
+
+      {{if or .PrevCursor .NextCursor}}
+      <nav class="pagination" aria-label="Pagination">
+        {{if .PrevCursor}}
+        <a class="btn btn-ghost" href="/urls?cursor={{.PrevCursor}}&direction=prev">Previous</a>
+        {{end}}
+        {{if .NextCursor}}
+        <a class="btn btn-ghost" href="/urls?cursor={{.NextCursor}}">Next</a>
+        {{end}}
+      </nav>
+      {{end}}
+    </div>
+  </main>
+
+  <script>
+    document.querySelectorAll(".copy-btn").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var url = button.getAttribute("data-url");
+        var original = button.textContent;
+        if (navigator.clipboard && url) {
+          navigator.clipboard.writeText(url).then(function () {
+            button.textContent = "Copied";
+            setTimeout(function () { button.textContent = original; }, 1500);
+          });
+        }
+      });
+    });
+
+    document.querySelectorAll(".delete-btn").forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (!confirm("Remove this link from your account?")) {
+          return;
+        }
+        var id = button.getAttribute("data-id");
+        button.disabled = true;
+        fetch("/urls/" + encodeURIComponent(id), {
+          method: "DELETE",
+          credentials: "same-origin"
+        }).then(function (response) {
+          if (!response.ok) {
+            throw new Error("delete failed");
+          }
+          var item = button.closest(".link-item");
+          if (item) {
+            item.remove();
+          }
+        }).catch(function () {
+          button.disabled = false;
+          alert("Could not delete this link. Please try again.");
+        });
+      });
+    });
+  </script>
+</body>
+</html>
