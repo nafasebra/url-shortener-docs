@@ -8,4 +8,6 @@ var (
 	ErrInvalidEmail       = errors.New("auth: invalid email")
 	ErrInvalidPassword    = errors.New("auth: invalid password")
 	ErrUserNotFound       = errors.New("auth: user not found")
+	ErrRateLimited        = errors.New("auth: rate limit exceeded")
+	ErrUnauthenticated    = errors.New("auth: not authenticated")
 )

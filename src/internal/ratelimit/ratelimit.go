@@ -8,7 +8,10 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-const createURLWindow = 15 * time.Second
+const (
+	createURLWindow = 15 * time.Second
+	authWindow      = time.Minute
+)
 
 type Limiter struct {
 	client *redis.Client
@@ -28,4 +31,8 @@ func (l *Limiter) Allow(ctx context.Context, key string, window time.Duration) (
 
 func (l *Limiter) AllowCreateURL(ctx context.Context, userID int64) (bool, error) {
 	return l.Allow(ctx, fmt.Sprintf("rate_limit:create_url:%d", userID), createURLWindow)
+}
+
+func (l *Limiter) AllowAuth(ctx context.Context, key string) (bool, error) {
+	return l.Allow(ctx, fmt.Sprintf("rate_limit:auth:%s", key), authWindow)
 }
