@@ -10,6 +10,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+// TestRedisStoreLifecycle verifies set, get, and delete against miniredis.
 func TestRedisStoreLifecycle(t *testing.T) {
 	server := miniredis.RunT(t)
 	client := redis.NewClient(&redis.Options{Addr: server.Addr()})

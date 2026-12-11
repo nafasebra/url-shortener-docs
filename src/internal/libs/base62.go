@@ -1,3 +1,5 @@
+// Package libs provides Base62 encoding and cryptographically secure short
+// code generation.
 package libs
 
 import (

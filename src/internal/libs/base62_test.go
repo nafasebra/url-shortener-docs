@@ -2,6 +2,7 @@ package libs
 
 import "testing"
 
+// TestEncodeDecodeBase62 verifies that encoding and decoding round-trip.
 func TestEncodeDecodeBase62(t *testing.T) {
 	cases := []uint64{0, 1, 61, 62, 12345, 18446744073709551615}
 	for _, n := range cases {
@@ -16,6 +17,7 @@ func TestEncodeDecodeBase62(t *testing.T) {
 	}
 }
 
+// TestGenerateShortCode verifies length, alphabet, and basic uniqueness.
 func TestGenerateShortCode(t *testing.T) {
 	seen := make(map[string]bool)
 	for i := 0; i < 1000; i++ {
@@ -38,6 +40,7 @@ func TestGenerateShortCode(t *testing.T) {
 	}
 }
 
+// TestGenerateShortCodeNInvalid rejects non-positive lengths.
 func TestGenerateShortCodeNInvalid(t *testing.T) {
 	if _, err := GenerateShortCodeN(0); err == nil {
 		t.Fatal("expected error for length 0")

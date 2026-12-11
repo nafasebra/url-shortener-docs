@@ -1,3 +1,5 @@
+// Package auth implements registration, login, logout, password hashing, and
+// session-backed authentication.
 package auth
 
 import (
@@ -15,16 +17,19 @@ const (
 	maxPasswordLength = 72
 )
 
+// SessionStore is the session dependency required by the auth service.
 type SessionStore interface {
 	Create(ctx context.Context, userID int64) (string, error)
 	Get(ctx context.Context, sessionID string) (int64, error)
 	Delete(ctx context.Context, sessionID string) error
 }
 
+// RateLimiter protects authentication endpoints from brute-force attempts.
 type RateLimiter interface {
 	AllowAuth(ctx context.Context, key string) (bool, error)
 }
 
+// Service contains the authentication business rules.
 type Service struct {
 	users       Repository
 	sessions    SessionStore
@@ -32,6 +37,8 @@ type Service struct {
 	rateLimiter RateLimiter
 }
 
+// NewService creates an auth service. The rate limiter is optional; when
+// omitted, authentication attempts are not limited.
 func NewService(users Repository, sessions SessionStore, bcryptCost int, rateLimiters ...RateLimiter) *Service {
 	var rateLimiter RateLimiter
 	if len(rateLimiters) > 0 {
@@ -45,6 +52,7 @@ func NewService(users Repository, sessions SessionStore, bcryptCost int, rateLim
 	}
 }
 
+// Register validates input, hashes the password, and creates a new account.
 func (s *Service) Register(ctx context.Context, email, password string) (User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if !validEmail(email) {
@@ -52,6 +60,16 @@ func (s *Service) Register(ctx context.Context, email, password string) (User, e
 	}
 	if !validPassword(password) {
 		return User{}, ErrInvalidPassword
+	}
+
+	if s.rateLimiter != nil {
+		allowed, err := s.rateLimiter.AllowAuth(ctx, "register:"+email)
+		if err != nil {
+			return User{}, err
+		}
+		if !allowed {
+			return User{}, ErrRateLimited
+		}
 	}
 
 	hash, err := HashPassword(password, s.bcryptCost)
@@ -62,6 +80,7 @@ func (s *Service) Register(ctx context.Context, email, password string) (User, e
 	return s.users.CreateUser(ctx, email, hash)
 }
 
+// Login verifies credentials and returns a new session ID.
 func (s *Service) Login(ctx context.Context, email, password string) (string, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if !validEmail(email) {
@@ -69,7 +88,7 @@ func (s *Service) Login(ctx context.Context, email, password string) (string, er
 	}
 
 	if s.rateLimiter != nil {
-		allowed, err := s.rateLimiter.AllowAuth(ctx, email)
+		allowed, err := s.rateLimiter.AllowAuth(ctx, "login:"+email)
 		if err != nil {
 			return "", err
 		}
@@ -93,6 +112,8 @@ func (s *Service) Login(ctx context.Context, email, password string) (string, er
 	return s.sessions.Create(ctx, user.ID)
 }
 
+// Logout deletes a valid session, returning ErrUnauthenticated when it does
+// not exist.
 func (s *Service) Logout(ctx context.Context, sessionID string) error {
 	if sessionID == "" {
 		return ErrUnauthenticated
@@ -108,6 +129,7 @@ func (s *Service) Logout(ctx context.Context, sessionID string) error {
 	return s.sessions.Delete(ctx, sessionID)
 }
 
+// validEmail enforces the stored email length and requires a bare address.
 func validEmail(email string) bool {
 	if email == "" || len(email) > maxEmailLength {
 		return false
@@ -116,6 +138,7 @@ func validEmail(email string) bool {
 	return err == nil && addr.Address == email
 }
 
+// validPassword enforces the bcrypt-compatible password length range.
 func validPassword(password string) bool {
 	return len(password) >= minPasswordLength && len(password) <= maxPasswordLength
 }

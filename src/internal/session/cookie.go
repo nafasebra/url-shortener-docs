@@ -5,8 +5,10 @@ import (
 	"time"
 )
 
+// CookieName is the name of the session cookie.
 const CookieName = "session_id"
 
+// SetCookie writes the HttpOnly session cookie.
 func SetCookie(w http.ResponseWriter, id string, ttl time.Duration, secure bool) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     CookieName,
@@ -19,6 +21,7 @@ func SetCookie(w http.ResponseWriter, id string, ttl time.Duration, secure bool)
 	})
 }
 
+// ClearCookie expires the session cookie in the browser.
 func ClearCookie(w http.ResponseWriter, secure bool) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     CookieName,

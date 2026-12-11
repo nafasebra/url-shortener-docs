@@ -11,6 +11,8 @@ type contextKey string
 
 const userIDKey contextKey = "user_id"
 
+// RequireAuth resolves the session cookie to a user ID and stores it on the
+// request context. Requests without a valid session receive 401.
 func RequireAuth(sessions *session.Manager) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -32,6 +34,7 @@ func RequireAuth(sessions *session.Manager) func(http.Handler) http.Handler {
 	}
 }
 
+// UserID returns the authenticated user ID injected by RequireAuth.
 func UserID(ctx context.Context) (int64, bool) {
 	userID, ok := ctx.Value(userIDKey).(int64)
 	return userID, ok

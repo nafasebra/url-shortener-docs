@@ -15,16 +15,19 @@ const (
 	defaultCookieSecure = true
 )
 
+// Handler exposes the authentication HTTP endpoints.
 type Handler struct {
 	service      *Service
 	sessionTTL   time.Duration
 	cookieSecure bool
 }
 
+// NewHandler creates an auth handler with production defaults.
 func NewHandler(service *Service) *Handler {
 	return NewHandlerWithConfig(service, defaultSessionTTL, defaultCookieSecure)
 }
 
+// NewHandlerWithConfig creates an auth handler with explicit session settings.
 func NewHandlerWithConfig(service *Service, sessionTTL time.Duration, cookieSecure bool) *Handler {
 	return &Handler{
 		service:      service,
@@ -33,12 +36,14 @@ func NewHandlerWithConfig(service *Service, sessionTTL time.Duration, cookieSecu
 	}
 }
 
+// RegisterRoutes mounts the public auth endpoints on mux.
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /auth/register", h.register)
 	mux.HandleFunc("POST /auth/login", h.login)
 	mux.HandleFunc("POST /auth/logout", h.logout)
 }
 
+// register creates a user account from a JSON request body.
 func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
 	decoder.DisallowUnknownFields()
@@ -55,6 +60,8 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 			httpapi.WriteError(w, http.StatusBadRequest, "Invalid email or password.")
 		case errors.Is(err, ErrEmailTaken):
 			httpapi.WriteError(w, http.StatusConflict, "Email is already registered.")
+		case errors.Is(err, ErrRateLimited):
+			httpapi.WriteError(w, http.StatusTooManyRequests, "Too many registration attempts. Try again later.")
 		default:
 			httpapi.WriteError(w, http.StatusInternalServerError, "Internal server error.")
 		}
@@ -67,6 +74,7 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// login validates credentials and sets a session cookie on success.
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
 	decoder.DisallowUnknownFields()
@@ -97,6 +105,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// logout revokes the session in Redis and clears the browser cookie.
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie(session.CookieName)
 	if err != nil {

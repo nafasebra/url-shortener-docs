@@ -1,3 +1,5 @@
+// Package config loads runtime configuration from the environment and creates
+// shared PostgreSQL and Redis clients.
 package config
 
 import (
@@ -10,23 +12,27 @@ import (
 )
 
 const (
-	defaultServerAddr = ":8080"
-	defaultRedisAddr  = "localhost:6379"
-	defaultSessionTTL = 24 * time.Hour
-	defaultBcryptCost = 12
-	minBcryptCost     = 4
-	maxBcryptCost     = 31
+	defaultServerAddr   = ":8080"
+	defaultRedisAddr    = "localhost:6379"
+	defaultSessionTTL   = 24 * time.Hour
+	defaultBcryptCost   = 12
+	defaultBaseURL      = "http://localhost:8080"
+	defaultMaxURLLength = 2048
+	minBcryptCost       = 4
+	maxBcryptCost       = 31
 )
 
 // Config holds the runtime configuration loaded from the environment.
 type Config struct {
-	ServerAddr    string
-	DatabaseURL   string
-	RedisAddr     string
-	RedisPassword string
-	SessionTTL    time.Duration
-	CookieSecure  bool
-	BcryptCost    int
+	ServerAddr    string        // HTTP listen address.
+	DatabaseURL   string        // PostgreSQL connection string.
+	RedisAddr     string        // Redis host and port.
+	RedisPassword string        // Optional Redis password.
+	SessionTTL    time.Duration // Lifetime of Redis sessions and cookies.
+	CookieSecure  bool          // Sets the Secure flag on session cookies.
+	BcryptCost    int           // Work factor used when hashing passwords.
+	BaseURL       string        // Public origin used to build short URLs.
+	MaxURLLength  int           // Maximum accepted original URL length.
 }
 
 // Load reads configuration from environment variables and validates it.
@@ -36,6 +42,7 @@ func Load() (*Config, error) {
 		DatabaseURL:   strings.TrimSpace(os.Getenv("DATABASE_URL")),
 		RedisAddr:     getEnv("REDIS_ADDR", defaultRedisAddr),
 		RedisPassword: os.Getenv("REDIS_PASSWORD"),
+		BaseURL:       strings.TrimRight(getEnv("PUBLIC_BASE_URL", defaultBaseURL), "/"),
 	}
 
 	if cfg.DatabaseURL == "" {
@@ -46,6 +53,9 @@ func Load() (*Config, error) {
 	}
 	if cfg.RedisAddr == "" {
 		return nil, errors.New("config: REDIS_ADDR must not be empty")
+	}
+	if cfg.BaseURL == "" {
+		return nil, errors.New("config: PUBLIC_BASE_URL must not be empty")
 	}
 
 	ttl, err := getDuration("SESSION_TTL", defaultSessionTTL)
@@ -72,9 +82,19 @@ func Load() (*Config, error) {
 	}
 	cfg.BcryptCost = cost
 
+	maxURLLength, err := getInt("MAX_URL_LENGTH", defaultMaxURLLength)
+	if err != nil {
+		return nil, err
+	}
+	if maxURLLength <= 0 {
+		return nil, errors.New("config: MAX_URL_LENGTH must be positive")
+	}
+	cfg.MaxURLLength = maxURLLength
+
 	return cfg, nil
 }
 
+// getEnv returns a trimmed environment value or fallback when unset.
 func getEnv(key, fallback string) string {
 	if value, ok := os.LookupEnv(key); ok {
 		if value = strings.TrimSpace(value); value != "" {
@@ -84,6 +104,7 @@ func getEnv(key, fallback string) string {
 	return fallback
 }
 
+// getDuration parses a duration environment variable such as "24h".
 func getDuration(key string, fallback time.Duration) (time.Duration, error) {
 	raw, ok := os.LookupEnv(key)
 	if !ok || strings.TrimSpace(raw) == "" {
@@ -96,6 +117,7 @@ func getDuration(key string, fallback time.Duration) (time.Duration, error) {
 	return value, nil
 }
 
+// getBool parses a boolean environment variable.
 func getBool(key string, fallback bool) (bool, error) {
 	raw, ok := os.LookupEnv(key)
 	if !ok || strings.TrimSpace(raw) == "" {
@@ -108,6 +130,7 @@ func getBool(key string, fallback bool) (bool, error) {
 	return value, nil
 }
 
+// getInt parses an integer environment variable.
 func getInt(key string, fallback int) (int, error) {
 	raw, ok := os.LookupEnv(key)
 	if !ok || strings.TrimSpace(raw) == "" {

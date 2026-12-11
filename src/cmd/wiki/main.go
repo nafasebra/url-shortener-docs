@@ -1,3 +1,5 @@
+// Command wiki runs the standalone wiki demo. It is not part of the URL
+// shortener service.
 package main
 
 import (
@@ -6,6 +8,7 @@ import (
 	"net/http"
 )
 
+// renderTemplate parses and executes a wiki template for p.
 func renderTemplate(w http.ResponseWriter, tmpl string, p *Page) {
 	t, err := template.ParseFiles("templates/" + tmpl + ".html")
 	if err != nil {
@@ -18,6 +21,7 @@ func renderTemplate(w http.ResponseWriter, tmpl string, p *Page) {
 	}
 }
 
+// viewHandler renders an existing page or redirects to the editor.
 func viewHandler(w http.ResponseWriter, r *http.Request) {
 	title := r.URL.Path[len("/view/"):]
 	p, err := loadPage(title)
@@ -28,6 +32,7 @@ func viewHandler(w http.ResponseWriter, r *http.Request) {
 	renderTemplate(w, "view", p)
 }
 
+// editHandler renders the editor for a new or existing page.
 func editHandler(w http.ResponseWriter, r *http.Request) {
 	title := r.URL.Path[len("/edit/"):]
 	log.Printf("edit: requested page %q", title)
@@ -39,6 +44,7 @@ func editHandler(w http.ResponseWriter, r *http.Request) {
 	renderTemplate(w, "edit", p)
 }
 
+// saveHandler persists the submitted page body.
 func saveHandler(w http.ResponseWriter, r *http.Request) {
 	title := r.URL.Path[len("/save/"):]
 	body := r.FormValue("body")
@@ -54,6 +60,7 @@ func saveHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/view/"+title, http.StatusFound)
 }
 
+// main starts the wiki demo server on port 8080.
 func main() {
 	log.Print("Server is started on 8080...")
 

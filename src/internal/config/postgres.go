@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// NewPostgresPool opens a connection pool and verifies connectivity.
 func (c *Config) NewPostgresPool(ctx context.Context) (*pgxpool.Pool, error) {
 	pool, err := pgxpool.New(ctx, c.DatabaseURL)
 	if err != nil {
