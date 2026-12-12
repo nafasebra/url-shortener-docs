@@ -4,7 +4,7 @@ Run all commands from the `src/deploy/` folder.
 
 ## Start
 
-```powershell
+```bash
 # Build the API image and start all services
 docker compose up -d --build
 
@@ -16,7 +16,7 @@ Open the app at http://localhost:8080
 
 ## Status
 
-```powershell
+```bash
 # List running services
 docker compose ps
 
@@ -29,7 +29,7 @@ docker compose logs -f api
 
 ## Stop
 
-```powershell
+```bash
 # Stop and remove containers + network (keeps database volume)
 docker compose down
 
@@ -42,7 +42,7 @@ docker compose down --rmi local
 
 ## Restart / Rebuild
 
-```powershell
+```bash
 # Restart all services
 docker compose restart
 
@@ -52,7 +52,7 @@ docker compose up -d --build api
 
 ## Shell Access
 
-```powershell
+```bash
 # PostgreSQL prompt
 docker compose exec postgres psql -U postgres -d url-shortener
 
@@ -62,6 +62,6 @@ docker compose exec redis redis-cli
 
 ## Health Check
 
-```powershell
-curl.exe -i http://localhost:8080/health/ready
+```bash
+curl -i http://localhost:8080/health/ready
 ```
