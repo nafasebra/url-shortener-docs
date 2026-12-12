@@ -129,6 +129,11 @@ func (s *Service) Logout(ctx context.Context, sessionID string) error {
 	return s.sessions.Delete(ctx, sessionID)
 }
 
+// UserByID returns the account for the given user ID.
+func (s *Service) UserByID(ctx context.Context, id int64) (User, error) {
+	return s.users.UserByID(ctx, id)
+}
+
 // validEmail enforces the stored email length and requires a bare address.
 func validEmail(email string) bool {
 	if email == "" || len(email) > maxEmailLength {

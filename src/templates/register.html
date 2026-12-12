@@ -9,7 +9,7 @@
 <body>
   <main class="auth-wrap">
     <div class="card auth-card">
-      <a class="brand" href="index.html">
+      <a class="brand" href="/">
         <span class="brand-mark">S</span>
         Shortly
       </a>
@@ -20,7 +20,7 @@
       <div class="alert alert-error" role="alert">{{.Error}}</div>
       {{end}}
 
-      <form action="/auth/register" method="POST" novalidate>
+      <form action="/web/register" method="POST" novalidate>
         <div class="field">
           <label for="email">Email</label>
           <input
@@ -65,7 +65,7 @@
       </form>
 
       <p class="form-footer">
-        Already have an account? <a href="login.html">Log in</a>
+        Already have an account? <a href="/login">Log in</a>
       </p>
     </div>
   </main>

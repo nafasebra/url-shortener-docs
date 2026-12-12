@@ -8,13 +8,13 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="index.html">
+    <a class="brand" href="/">
       <span class="brand-mark">S</span>
       Shortly
     </a>
     <nav class="header-nav">
       <span class="user-chip" title="{{.Email}}">{{.Email}}</span>
-      <form action="/auth/logout" method="POST">
+      <form action="/web/logout" method="POST">
         <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
       </form>
     </nav>
@@ -37,7 +37,7 @@
       <div class="alert alert-success" role="status">{{.Success}}</div>
       {{end}}
 
-      <form class="create-form" action="/urls" method="POST">
+      <form class="create-form" action="/web/urls" method="POST">
         <input
           type="url"
           name="original_url"
@@ -82,10 +82,10 @@
       {{if or .PrevCursor .NextCursor}}
       <nav class="pagination" aria-label="Pagination">
         {{if .PrevCursor}}
-        <a class="btn btn-ghost" href="/urls?cursor={{.PrevCursor}}&direction=prev">Previous</a>
+        <a class="btn btn-ghost" href="/dashboard?cursor={{.PrevCursor}}&direction=prev">Previous</a>
         {{end}}
         {{if .NextCursor}}
-        <a class="btn btn-ghost" href="/urls?cursor={{.NextCursor}}">Next</a>
+        <a class="btn btn-ghost" href="/dashboard?cursor={{.NextCursor}}">Next</a>
         {{end}}
       </nav>
       {{end}}

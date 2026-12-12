@@ -9,18 +9,22 @@
 <body>
   <main class="auth-wrap">
     <div class="card auth-card">
-      <a class="brand" href="index.html">
+      <a class="brand" href="/">
         <span class="brand-mark">S</span>
         Shortly
       </a>
       <h1 class="auth-title">Welcome back</h1>
       <p class="auth-subtitle">Log in to manage your short links.</p>
 
+      {{if .Success}}
+      <div class="alert alert-success" role="status">{{.Success}}</div>
+      {{end}}
+
       {{if .Error}}
       <div class="alert alert-error" role="alert">{{.Error}}</div>
       {{end}}
 
-      <form action="/auth/login" method="POST" novalidate>
+      <form action="/web/login" method="POST" novalidate>
         <div class="field">
           <label for="email">Email</label>
           <input
@@ -50,7 +54,7 @@
       </form>
 
       <p class="form-footer">
-        New here? <a href="register.html">Create an account</a>
+        New here? <a href="/register">Create an account</a>
       </p>
     </div>
   </main>

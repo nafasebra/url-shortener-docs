@@ -18,6 +18,7 @@ import (
 	"url-shortener/internal/ratelimit"
 	"url-shortener/internal/session"
 	"url-shortener/internal/urls"
+	"url-shortener/internal/web"
 )
 
 // main starts the API server and blocks until a shutdown signal is received.
@@ -61,11 +62,18 @@ func main() {
 	urlService := urls.NewServiceWithConfig(urlRepo, limiter, cfg.BaseURL, cfg.MaxURLLength)
 	urlHandler := urls.NewHandler(urlService)
 
+	webHandler, err := web.New("templates", authService, urlService, sessions, cfg.SessionTTL, cfg.CookieSecure, logger)
+	if err != nil {
+		logger.Error("load templates", "error", err)
+		return
+	}
+
 	// Build the router. URL creation, listing, and deletion require a valid
 	// session; redirects and health checks remain public.
 	mux := http.NewServeMux()
 	authHandler.RegisterRoutes(mux)
 	urlHandler.RegisterRoutesWithAuth(mux, httpapi.RequireAuth(sessions))
+	webHandler.RegisterRoutes(mux)
 
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 

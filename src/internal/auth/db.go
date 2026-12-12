@@ -13,6 +13,7 @@ import (
 type Repository interface {
 	CreateUser(ctx context.Context, email, passwordHash string) (User, error)
 	UserByEmail(ctx context.Context, email string) (User, error)
+	UserByID(ctx context.Context, id int64) (User, error)
 }
 
 // PostgresRepository stores users in PostgreSQL.
@@ -54,6 +55,25 @@ func (r *PostgresRepository) UserByEmail(ctx context.Context, email string) (Use
 
 	var user User
 	err := r.pool.QueryRow(ctx, query, email).
+		Scan(&user.ID, &user.Email, &user.PasswordHash, &user.CreatedAt, &user.UpdatedAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return User{}, ErrUserNotFound
+		}
+		return User{}, err
+	}
+	return user, nil
+}
+
+// UserByID returns the user with the given ID.
+func (r *PostgresRepository) UserByID(ctx context.Context, id int64) (User, error) {
+	const query = `
+		SELECT id, email, password_hash, created_at, updated_at
+		FROM users
+		WHERE id = $1`
+
+	var user User
+	err := r.pool.QueryRow(ctx, query, id).
 		Scan(&user.ID, &user.Email, &user.PasswordHash, &user.CreatedAt, &user.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
